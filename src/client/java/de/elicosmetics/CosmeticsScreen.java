@@ -1,13 +1,16 @@
 package de.elicosmetics;
 
+import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 
+import java.util.Random;
+
 public class CosmeticsScreen extends Screen {
-    private static final int W = 300, H = 210;
+    private static final int W = 380, H = 222;
     private static int tab;
     private int left, top;
 
@@ -21,40 +24,50 @@ public class CosmeticsScreen extends Screen {
         top = (height - H) / 2;
         for (int i = 0; i < Settings.TABS.length; i++) {
             int t = i;
-            Button b = Button.builder(Component.literal(Settings.TABS[i]), x -> {
-                tab = t;
-                rebuildWidgets();
-            }).bounds(left + 5 + i * 58, top + 22, 56, 18).build();
-            b.active = i != tab;
-            addRenderableWidget(b);
+            add((i == tab ? "▶ " : "") + Settings.TABS[i], 8, 28 + i * 21, 76, () -> tab = t).active = i != tab;
         }
         String[] names = Settings.NAMES[tab];
         for (int i = 0; i < names.length; i++) {
             int value = i;
             boolean selected = Settings.get(Settings.data, tab) == i;
-            addRenderableWidget(Button.builder(Component.literal((selected ? "✔ " : "") + names[i]), x -> {
-                Settings.set(tab, value);
-                rebuildWidgets();
-            }).bounds(left + 10, top + 46 + i * 19, 140, 18).build());
+            add((selected ? "§a✔ " : "") + names[i], 92 + (i % 2) * 86, 28 + (i / 2) * 22, 84,
+                    () -> Settings.set(tab, value));
         }
-        addRenderableWidget(Button.builder(Component.literal("Fertig"), x -> onClose())
-                .bounds(left + 175, top + H - 26, 110, 20).build());
+        add("Zufall", 92, H - 28, 54, () -> {
+            Random r = new Random();
+            for (int slot = 0; slot < Settings.NAMES.length; slot++) Settings.set(slot, r.nextInt(Settings.NAMES[slot].length));
+        });
+        add("Alles aus", 150, H - 28, 54, () -> Settings.data = 0);
+        add("F5-Ansicht", 208, H - 28, 62, () -> {
+            minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            onClose();
+        });
+        add("Fertig", W - 100, H - 28, 92, this::onClose);
+    }
+
+    private Button add(String text, int x, int y, int w, Runnable action) {
+        return addRenderableWidget(Button.builder(Component.literal(text), b -> {
+            action.run();
+            if (minecraft.screen == this) rebuildWidgets();
+        }).bounds(left + x, top + y, w, 19).build());
     }
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        g.fill(left - 2, top - 2, left + W + 2, top + H + 2, 0xFF000000 | Settings.COLORS[Settings.get(Settings.data, Settings.COLOR)]);
-        g.fill(left, top, left + W, top + H, 0xF0101018);
-        g.fill(left + 165, top + 46, left + W - 8, top + H - 32, 0xFF1D1D2A);
+        int accent = 0xFF000000 | Settings.COLORS[Settings.get(Settings.data, Settings.COLOR)];
+        g.fill(left, top, left + W, top + H, 0xF00E0E16);
+        g.fill(left, top, left + W, top + 22, 0xFF1A1A28);
+        g.fill(left, top + 22, left + W, top + 24, accent);
+        g.fill(left + W - 112, top + 30, left + W - 8, top + H - 34, 0xFF1D1D2A);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
-        g.drawCenteredString(font, "✦ EliCosmetics ✦", width / 2, top + 8, 0xFFFFD700);
+        g.drawCenteredString(font, "✦ EliCosmetics ✦", width / 2, top + 7, 0xFFFFD700);
         if (minecraft.player != null) {
-            InventoryScreen.renderEntityInInventoryFollowsMouse(g, left + 165, top + 46, left + W - 8, top + H - 32,
-                    48, 0.0625f, mouseX, mouseY, minecraft.player);
+            InventoryScreen.renderEntityInInventoryFollowsMouse(g, left + W - 112, top + 30, left + W - 8, top + H - 34,
+                    52, 0.0625f, mouseX, mouseY, minecraft.player);
         }
     }
 

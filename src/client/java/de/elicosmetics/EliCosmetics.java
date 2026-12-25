@@ -33,7 +33,7 @@ public class EliCosmetics implements ClientModInitializer {
         return dataFor(p);
     }
 
-    private static int dataFor(Player p) {
+    public static int dataFor(Player p) {
         return p == Minecraft.getInstance().player ? Settings.data : OTHERS.getOrDefault(p.getUUID(), 0);
     }
 
@@ -75,13 +75,6 @@ public class EliCosmetics implements ClientModInitializer {
 
     private void particles(Minecraft mc, Player p) {
         int data = dataFor(p);
-        boolean ownFirstPerson = p == mc.player && mc.options.getCameraType().isFirstPerson();
-        int aura = Settings.get(data, Settings.AURA);
-        if (aura > 1 && !ownFirstPerson && age % 3 == 0) {
-            ParticleOptions type = aura == 2 ? ParticleTypes.END_ROD : aura == 3 ? ParticleTypes.ENCHANT : ParticleTypes.HEART;
-            double a = age * 0.25;
-            add(mc, type, p.getX() + Math.cos(a) * 0.8, p.getY() + 1 + Math.sin(a * 0.7) * 0.6, p.getZ() + Math.sin(a) * 0.8);
-        }
         int trail = Settings.get(data, Settings.TRAIL);
         // Position vergleichen, weil andere Spieler keine verlässliche Geschwindigkeit haben
         double dx = p.getX() - p.xo, dz = p.getZ() - p.zo;

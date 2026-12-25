@@ -7,14 +7,17 @@ import java.nio.file.Path;
 
 public class Settings {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("elicosmetics.txt");
-    public static final int WINGS = 0, HALO = 1, AURA = 2, TRAIL = 3, COLOR = 4;
-    public static final String[] TABS = {"Flügel", "Halo", "Aura", "Spur", "Farbe"};
+    public static final int WINGS = 0, HALO = 1, AURA = 2, TRAIL = 3, COLOR = 4, HAT = 5, CAPE = 6, TOTEM = 7;
+    public static final String[] TABS = {"Flügel", "Halo", "Aura", "Spur", "Farbe", "Hüte", "Umhang", "Totem-Pop"};
     public static final String[][] NAMES = {
-            {"Aus", "Engel", "Dämon", "Schmetterling", "Drache", "Kristall"},
-            {"Aus", "Ring", "Doppelring", "Krone", "Sterne"},
-            {"Aus", "Kristalle", "Funken", "Magie", "Herzen"},
+            {"Aus", "Engel", "Dämon", "Schmetterling", "Drache", "Kristall", "Fee", "Phönix"},
+            {"Aus", "Ring", "Doppelring", "Krone", "Sterne", "Atom"},
+            {"Aus", "Kristalle", "Funkenwirbel", "Magieringe", "Herzen", "Blitze"},
             {"Aus", "Feuer", "Seelenfeuer", "Herzen", "Noten", "Funken"},
-            {"Gold", "Pink", "Blau", "Grün", "Lila", "Weiß", "Rot", "Schwarz"}};
+            {"Gold", "Pink", "Blau", "Grün", "Lila", "Weiß", "Rot", "Schwarz"},
+            {"Aus", "Zylinder", "Partyhut", "Katzenohren", "Hörner", "Zauberhut"},
+            {"Aus", "Einfarbig", "Streifen", "Verlauf", "Regenbogen"},
+            {"Normal", "Gold", "Pink", "Blau", "Grün", "Lila", "Weiß", "Rot", "Schwarz", "Regenbogen"}};
     public static final int[] COLORS = {0xFFD700, 0xFF4F91, 0x33BBFF, 0x55EE66, 0xAA55FF, 0xF5F5F5, 0xE0252F, 0x222228};
 
     public static int data;
