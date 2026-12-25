@@ -7,28 +7,37 @@ import java.nio.file.Path;
 
 public class Settings {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("elicosmetics.txt");
-    public static final int[] COLORS = {0xFFD700, 0xFF3366, 0x33CCFF, 0x55FF55, 0xAA55FF, 0xFFFFFF, 0x111111};
-    public static final String[] COLOR_NAMES = {"Gold", "Pink", "Blau", "Grün", "Lila", "Weiß", "Schwarz"};
-    public static final String[] TRAILS = {"Aus", "Feuer", "Herzen", "Noten"};
+    public static final int WINGS = 0, HALO = 1, AURA = 2, TRAIL = 3, COLOR = 4;
+    public static final String[] TABS = {"Flügel", "Halo", "Aura", "Spur", "Farbe"};
+    public static final String[][] NAMES = {
+            {"Aus", "Engel", "Dämon", "Schmetterling", "Drache", "Kristall"},
+            {"Aus", "Ring", "Doppelring", "Krone", "Sterne"},
+            {"Aus", "Kristalle", "Funken", "Magie", "Herzen"},
+            {"Aus", "Feuer", "Seelenfeuer", "Herzen", "Noten", "Funken"},
+            {"Gold", "Pink", "Blau", "Grün", "Lila", "Weiß", "Rot", "Schwarz"}};
+    public static final int[] COLORS = {0xFFD700, 0xFF4F91, 0x33BBFF, 0x55EE66, 0xAA55FF, 0xF5F5F5, 0xE0252F, 0x222228};
 
-    public static boolean halo, wings, aura;
-    public static int color, trail;
+    public static int data;
+
+    public static int get(int data, int slot) {
+        int value = (data >> slot * 4) & 15;
+        return value < NAMES[slot].length ? value : 0;
+    }
+
+    public static void set(int slot, int value) {
+        data = data & ~(15 << slot * 4) | value << slot * 4;
+    }
 
     public static void load() {
         try {
-            String[] s = Files.readString(FILE).trim().split(" ");
-            halo = Boolean.parseBoolean(s[0]);
-            wings = Boolean.parseBoolean(s[1]);
-            aura = Boolean.parseBoolean(s[2]);
-            color = Math.floorMod(Integer.parseInt(s[3]), COLORS.length);
-            trail = Math.floorMod(Integer.parseInt(s[4]), TRAILS.length);
+            data = Integer.parseInt(Files.readString(FILE).trim());
         } catch (Exception ignored) {
         }
     }
 
     public static void save() {
         try {
-            Files.writeString(FILE, halo + " " + wings + " " + aura + " " + color + " " + trail);
+            Files.writeString(FILE, Integer.toString(data));
         } catch (Exception ignored) {
         }
     }

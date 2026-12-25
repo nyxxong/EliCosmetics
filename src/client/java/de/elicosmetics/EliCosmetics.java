@@ -4,20 +4,55 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 public class EliCosmetics implements ClientModInitializer {
-    private int age;
+    private static final Map<UUID, Integer> OTHERS = new HashMap<>();
+    private int age, lastSent = -1;
+
+    public static int dataFor(int entityId) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !(mc.level.getEntity(entityId) instanceof Player p)) return 0;
+        return dataFor(p);
+    }
+
+    private static int dataFor(Player p) {
+        return p == Minecraft.getInstance().player ? Settings.data : OTHERS.getOrDefault(p.getUUID(), 0);
+    }
 
     @Override
+    @SuppressWarnings("unchecked")
     public void onInitializeClient() {
         Settings.load();
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+            if (renderer instanceof AvatarRenderer<?>) {
+                helper.register(new CosmeticLayer((RenderLayerParent<AvatarRenderState, PlayerModel>) (Object) renderer));
+            }
+        });
+        ClientPlayNetworking.registerGlobalReceiver(SyncPayload.TYPE,
+                (payload, context) -> OTHERS.put(payload.player(), payload.data()));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            OTHERS.clear();
+            lastSent = -1;
+        });
+
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("elicosmetics", "main"));
         KeyMapping open = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.elicosmetics.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, category));
@@ -25,50 +60,40 @@ public class EliCosmetics implements ClientModInitializer {
             while (open.consumeClick()) {
                 if (mc.screen == null) mc.setScreen(new CosmeticsScreen());
             }
-            if (mc.player != null && mc.level != null && !mc.isPaused() && !mc.player.isInvisible()) spawn(mc);
+            if (mc.player == null || mc.level == null) return;
+            if (lastSent != Settings.data && ClientPlayNetworking.canSend(SyncPayload.TYPE)) {
+                lastSent = Settings.data;
+                ClientPlayNetworking.send(new SyncPayload(mc.player.getUUID(), lastSent));
+            }
+            if (mc.isPaused()) return;
+            age++;
+            for (var p : mc.level.players()) {
+                if (!p.isInvisible() && p.distanceToSqr(mc.player) < 48 * 48) particles(mc, p);
+            }
         });
     }
 
-    private void spawn(Minecraft mc) {
-        age++;
-        var p = mc.player;
-        boolean thirdPerson = !mc.options.getCameraType().isFirstPerson();
-        double yaw = Math.toRadians(p.yBodyRot);
-        // Richtungen relativ zum Körper: rechts und hinten
-        double rx = Math.cos(yaw), rz = Math.sin(yaw), bx = Math.sin(yaw), bz = -Math.cos(yaw);
-        DustParticleOptions dust = new DustParticleOptions(Settings.COLORS[Settings.color], 0.6f);
-
-        if (thirdPerson && Settings.halo && age % 2 == 0) {
-            for (int i = 0; i < 12; i++) {
-                double a = i * Math.PI / 6;
-                add(mc, dust, p.getX() + Math.cos(a) * 0.35, p.getY() + p.getBbHeight() + 0.35, p.getZ() + Math.sin(a) * 0.35);
-            }
+    private void particles(Minecraft mc, Player p) {
+        int data = dataFor(p);
+        boolean ownFirstPerson = p == mc.player && mc.options.getCameraType().isFirstPerson();
+        int aura = Settings.get(data, Settings.AURA);
+        if (aura > 1 && !ownFirstPerson && age % 3 == 0) {
+            ParticleOptions type = aura == 2 ? ParticleTypes.END_ROD : aura == 3 ? ParticleTypes.ENCHANT : ParticleTypes.HEART;
+            double a = age * 0.25;
+            add(mc, type, p.getX() + Math.cos(a) * 0.8, p.getY() + 1 + Math.sin(a * 0.7) * 0.6, p.getZ() + Math.sin(a) * 0.8);
         }
-        if (thirdPerson && Settings.wings && age % 3 == 0) {
-            double flap = 0.25 + Math.sin(age * 0.2) * 0.15;
-            for (int side = -1; side <= 1; side += 2) {
-                for (int i = 1; i <= 8; i++) {
-                    double out = i * 0.12, top = 1.3 + Math.sin(i * 0.35) * 0.45;
-                    for (double h = top - 0.6 + i * 0.05; h <= top; h += 0.15) {
-                        double back = 0.25 + out * flap;
-                        add(mc, dust, p.getX() + rx * side * out + bx * back, p.getY() + h,
-                                p.getZ() + rz * side * out + bz * back);
-                    }
-                }
-            }
-        }
-        if (thirdPerson && Settings.aura) {
-            double a = age * 0.3;
-            add(mc, ParticleTypes.END_ROD, p.getX() + Math.cos(a) * 0.8, p.getY() + 1 + Math.sin(a * 0.5), p.getZ() + Math.sin(a) * 0.8);
-        }
-        boolean moving = p.getDeltaMovement().horizontalDistanceSqr() > 0.001;
-        if (moving && Settings.trail > 0) {
-            ParticleOptions type = switch (Settings.trail) {
+        int trail = Settings.get(data, Settings.TRAIL);
+        // Position vergleichen, weil andere Spieler keine verlässliche Geschwindigkeit haben
+        double dx = p.getX() - p.xo, dz = p.getZ() - p.zo;
+        if (trail > 0 && dx * dx + dz * dz > 0.001 && age % 3 == 0) {
+            ParticleOptions type = switch (trail) {
                 case 1 -> ParticleTypes.FLAME;
-                case 2 -> ParticleTypes.HEART;
-                default -> ParticleTypes.NOTE;
+                case 2 -> ParticleTypes.SOUL_FIRE_FLAME;
+                case 3 -> ParticleTypes.HEART;
+                case 4 -> ParticleTypes.NOTE;
+                default -> ParticleTypes.END_ROD;
             };
-            if (age % 3 == 0) add(mc, type, p.getX() + bx * 0.4, p.getY() + 0.15, p.getZ() + bz * 0.4);
+            add(mc, type, p.getX() - dx * 2, p.getY() + 0.15, p.getZ() - dz * 2);
         }
     }
 
