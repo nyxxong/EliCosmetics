@@ -17,6 +17,6 @@ jobs:
       - run: ./gradlew build
       - run: |
           rm build/libs/*-sources.jar
-          gh release create "build-${{ github.run_number }}" build/libs/*.jar --title "EliCosmetics Build ${{ github.run_number }}" --notes "EliCosmetics für 1.21.11"
+          gh release create "build-${{ github.run_number }}" build/libs/*.jar --title "EliClient Build ${{ github.run_number }}" --notes "EliClient für 1.21.11"
         env:
           GH_TOKEN: ${{ github.token }}
