@@ -99,7 +99,7 @@ public class EliCosmetics implements ClientModInitializer {
             if (ownEmote != 0 && (mc.options.keyUp.isDown() || mc.options.keyDown.isDown() || mc.options.keyLeft.isDown()
                     || mc.options.keyRight.isDown() || mc.options.keyJump.isDown())) playEmote(0);
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
             OTHERS.clear();
             EMOTES.clear();
             ownEmote = 0;
