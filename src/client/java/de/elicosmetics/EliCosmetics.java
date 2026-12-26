@@ -89,12 +89,15 @@ public class EliCosmetics implements ClientModInitializer {
                 "key.elicosmetics.hub", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, client));
         KeyMapping emotes = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.elicosmetics.emotes", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, client));
+        KeyMapping zoom = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.elicosmetics.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, client));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("elicosmetics", "hud"), (g, tick) -> Modules.draw(g));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (hub.consumeClick()) if (mc.screen == null) mc.setScreen(new HubScreen());
             while (emotes.consumeClick()) if (mc.screen == null) mc.setScreen(new EmoteScreen());
             if (mc.player == null) return;
             Modules.tick(mc);
+            Modules.zooming = zoom.isDown();
             // Loslaufen oder Springen beendet das Emote
             if (ownEmote != 0 && (mc.options.keyUp.isDown() || mc.options.keyDown.isDown() || mc.options.keyLeft.isDown()
                     || mc.options.keyRight.isDown() || mc.options.keyJump.isDown())) playEmote(0);
