@@ -27,6 +27,10 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
                        float yRot, float xRot) {
         if (state.isInvisible) return;
         int data = EliCosmetics.dataFor(state.id);
+        int emote = EliCosmetics.emoteFor(state.id);
+        float time = state.ageInTicks;
+        if (emote == 1) draw(pose, nodes, m -> car(m, time));
+        if (emote == 2) draw(pose, nodes, m -> money(m, time));
         if (data == 0) return;
         int color = Settings.COLORS[Settings.get(data, Settings.COLOR)];
         float age = state.ageInTicks;
@@ -212,6 +216,51 @@ public class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
                     m.quad(shade(color, 0.8f, 215), x1, y1, 0, mx, my, 0.02f, x2, y2, 0, mx - ox, my - oy, -0.05f);
                 }
             }
+        }
+    }
+
+    /** Offene Luxus-Limousine. y = 1.5 ist der Boden, -z ist vorne. */
+    private static void car(Mesh m, float age) {
+        int paint = 0x15151C, chrome = 0xD8DCE4, seat = 0x8A2B2B;
+        box(m, paint, -0.62f, 1.18f, -2.0f, 0.62f, 1.32f, 1.15f);
+        box(m, paint, -0.58f, 0.84f, -2.0f, 0.58f, 1.18f, -0.55f); // lange Haube
+        box(m, paint, -0.62f, 0.78f, 0.42f, 0.62f, 1.18f, 1.15f);
+        for (int s = -1; s <= 1; s += 2) {
+            box(m, paint, s * 0.5f, 0.84f, -0.55f, s * 0.62f, 1.18f, 0.42f);
+            box(m, chrome, s * 0.62f, 1.0f, -2.0f, s * 0.635f, 1.04f, 1.15f);
+            box(m, 0xFFF4C0, s * 0.3f, 0.92f, -2.03f, s * 0.48f, 1.05f, -2.0f);
+            box(m, 0xE0252F, s * 0.4f, 0.9f, 1.15f, s * 0.56f, 1.0f, 1.17f);
+            box(m, chrome, s * 0.52f, 0.5f, -0.57f, s * 0.56f, 0.84f, -0.53f);
+            for (float z : new float[]{-1.45f, 0.72f}) wheel(m, s * 0.66f, z, age);
+        }
+        box(m, 0x88CCEE, -0.52f, 0.54f, -0.56f, 0.52f, 0.82f, -0.54f);
+        box(m, seat, -0.45f, 0.78f, -0.3f, 0.45f, 0.86f, 0.3f);
+        box(m, seat, -0.45f, 0.3f, 0.3f, 0.45f, 0.86f, 0.42f);
+        box(m, chrome, -0.62f, 1.2f, -2.07f, 0.62f, 1.3f, -2.0f);
+        box(m, chrome, -0.62f, 1.2f, 1.15f, 0.62f, 1.3f, 1.22f);
+    }
+
+    private static void wheel(Mesh m, float x, float z, float age) {
+        for (int i = 0; i < 12; i++) {
+            double a = i * Math.PI / 6, b = (i + 1) * Math.PI / 6;
+            float c1 = (float) Math.cos(a), s1 = (float) Math.sin(a), c2 = (float) Math.cos(b), s2 = (float) Math.sin(b);
+            m.quad(0xFF0C0C0C, x, 1.22f + s1 * 0.28f, z + c1 * 0.28f, x, 1.22f + s2 * 0.28f, z + c2 * 0.28f,
+                    x, 1.22f + s2 * 0.17f, z + c2 * 0.17f, x, 1.22f + s1 * 0.17f, z + c1 * 0.17f);
+            m.quad(i % 2 == 0 ? 0xFFD8DCE4 : 0xFF8A909A, x, 1.22f, z, x, 1.22f + s1 * 0.17f, z + c1 * 0.17f,
+                    x, 1.22f + s2 * 0.17f, z + c2 * 0.17f, x, 1.22f, z);
+        }
+    }
+
+    /** Geldscheine fliegen nach vorne und segeln zu Boden. */
+    private static void money(Mesh m, float age) {
+        for (int i = 0; i < 24; i++) {
+            float t = (age * 0.035f + i / 24f) % 1, spread = (float) Math.sin(i * 12.9f);
+            float x = spread * t * 1.2f, z = -0.45f - t * (1.1f + (i % 5) * 0.2f);
+            float y = 0.3f - (float) Math.sin(t * 3.14f) * 0.5f + t * t * 1.15f;
+            float a = age * 0.3f + i, w = (float) Math.cos(a) * 0.14f, d = (float) Math.sin(a) * 0.14f;
+            m.quad(0xFF4FA860, x - w, y, z - d, x + w, y, z + d, x + w, y + 0.12f, z + d, x - w, y + 0.12f, z - d);
+            m.quad(0xFFD9F2D0, x - w * 0.3f, y + 0.03f, z - d * 0.3f - 0.003f, x + w * 0.3f, y + 0.03f, z + d * 0.3f - 0.003f,
+                    x + w * 0.3f, y + 0.09f, z + d * 0.3f - 0.003f, x - w * 0.3f, y + 0.09f, z - d * 0.3f - 0.003f);
         }
     }
 

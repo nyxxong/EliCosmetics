@@ -28,6 +28,14 @@ public class EliCosmeticsCommon implements ModInitializer {
             if (isNew) players.forEach((uuid, data) ->
                     ServerPlayNetworking.send(context.player(), new SyncPayload(uuid, data)));
         });
+        PayloadTypeRegistry.playC2S().register(EmotePayload.TYPE, EmotePayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(EmotePayload.TYPE, EmotePayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(EmotePayload.TYPE, (payload, context) -> {
+            var message = new EmotePayload(context.player().getUUID(), payload.emote());
+            for (var other : PlayerLookup.all(context.server())) {
+                if (ServerPlayNetworking.canSend(other, EmotePayload.TYPE)) ServerPlayNetworking.send(other, message);
+            }
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> players.remove(handler.player.getUUID()));
     }
 }

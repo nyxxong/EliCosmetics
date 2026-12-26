@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
@@ -25,7 +27,38 @@ import java.util.UUID;
 
 public class EliCosmetics implements ClientModInitializer {
     private static final Map<UUID, Integer> OTHERS = new HashMap<>();
+    private static final Map<UUID, Integer> EMOTES = new HashMap<>();
+    private static int ownEmote;
+    private static CameraType cameraBefore;
     private int age, lastSent = -1;
+
+    public static int emoteFor(int entityId) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !(mc.level.getEntity(entityId) instanceof Player p)) return 0;
+        return p == mc.player ? ownEmote : EMOTES.getOrDefault(p.getUUID(), 0);
+    }
+
+    public static int ownEmote() {
+        return ownEmote;
+    }
+
+    /** 0 beendet das Emote. */
+    public static void playEmote(int emote) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        ownEmote = emote;
+        if (emote != 0 && mc.options.getCameraType().isFirstPerson()) {
+            cameraBefore = mc.options.getCameraType();
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        } else if (emote == 0 && cameraBefore != null) {
+            mc.options.setCameraType(cameraBefore);
+            cameraBefore = null;
+        }
+        if (ClientPlayNetworking.canSend(EmotePayload.TYPE)) {
+            ClientPlayNetworking.send(new EmotePayload(mc.player.getUUID(), emote));
+        }
+    }
+
 
     public static int dataFor(int entityId) {
         Minecraft mc = Minecraft.getInstance();
@@ -48,8 +81,28 @@ public class EliCosmetics implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(SyncPayload.TYPE,
                 (payload, context) -> OTHERS.put(payload.player(), payload.data()));
+        ClientPlayNetworking.registerGlobalReceiver(EmotePayload.TYPE,
+                (payload, context) -> EMOTES.put(payload.player(), payload.emote()));
+        Modules.load();
+        KeyMapping.Category client = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("elicosmetics", "client"));
+        KeyMapping hub = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.elicosmetics.hub", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, client));
+        KeyMapping emotes = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.elicosmetics.emotes", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, client));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("elicosmetics", "hud"), (g, tick) -> Modules.draw(g));
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (hub.consumeClick()) if (mc.screen == null) mc.setScreen(new HubScreen());
+            while (emotes.consumeClick()) if (mc.screen == null) mc.setScreen(new EmoteScreen());
+            if (mc.player == null) return;
+            Modules.tick(mc);
+            // Loslaufen oder Springen beendet das Emote
+            if (ownEmote != 0 && (mc.options.keyUp.isDown() || mc.options.keyDown.isDown() || mc.options.keyLeft.isDown()
+                    || mc.options.keyRight.isDown() || mc.options.keyJump.isDown())) playEmote(0);
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             OTHERS.clear();
+            EMOTES.clear();
+            ownEmote = 0;
             lastSent = -1;
         });
 
